@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="國中二年級數學練習。用因式分解求一元二次方程式的解。">
-  <meta name="theme-color" content="#f7f8fc">
+  <meta name="theme-color" content="#f9f6ef">
   <title>因式分解解方程式｜數學練習室</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
@@ -33,16 +33,12 @@
   <main class="shell">
     <section class="hero" aria-labelledby="lesson-title">
       <div class="hero-copy">
-        <div class="unit"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>國二數學／代數</div>
-        <h1 id="lesson-title">因式分解解<br class="mobile-break">一元二次方程式</h1>
-        <p>闖過三關，從找出因式到解開一元二次方程式。</p>
+        <div class="unit"><span aria-hidden="true">✦</span> 聖誕闖關 · 國二數學</div>
+        <h1 id="lesson-title">因式分解解<br>一元二次方程式</h1>
+        <p>解開 12 道方程式，點亮聖誕樹的三條彩帶。</p>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <span class="art-square"></span>
-        <span class="art-star">✦</span>
-        <span class="art-plus">+</span>
-        <span class="formula-card formula-one"><i>x</i>² − 5<i>x</i> + 6 = 0</span>
-        <span class="formula-card formula-two">(<i>x</i> − 2)(<i>x</i> − 3) = 0</span>
+        <img src="./christmas-hero.png" width="660" height="440" alt="">
       </div>
     </section>
 
@@ -50,8 +46,9 @@
       <div class="section-heading">
         <div class="section-title">
           <span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></span>
-          <div><h2 id="practice-title">闖關地圖</h2><p>答對一題，就點亮一格。每關最後一格是頭目題。</p></div>
+          <div><h2 id="practice-title">聖誕彩帶</h2><p>每答對一題，點亮一顆星。第四顆星是頭目題。</p></div>
         </div>
+        <button class="button round-button" id="new-round" type="button"><span aria-hidden="true">↻</span>再玩一輪</button>
       </div>
       <nav class="stage-map" id="stage-map" aria-label="選擇關卡與題目"></nav>
 
@@ -65,7 +62,7 @@
             <span id="question-number" class="question-number">第 1 / 4 題</span>
           </div>
           <h3 id="question-title" tabindex="-1">用因式分解法解下列方程式</h3>
-          <div class="equation math" id="equation"><i>x</i>² − 5<i>x</i> + 6 = 0</div>
+          <div class="equation math" id="equation"></div>
           <ol id="boss-steps" class="boss-steps" aria-label="目前的解題步驟" hidden></ol>
           <fieldset id="boss-choice" class="boss-choice" hidden>
             <legend id="boss-prompt"></legend>
@@ -97,10 +94,15 @@
 
         <aside class="side-column" aria-label="進度與解題筆記">
           <section class="card side-card" aria-labelledby="progress-title">
-            <div class="side-title"><span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><h3 id="progress-title">闖關進度</h3></div>
-            <div class="progress-info"><strong id="solved-count">0</strong><span id="total-count">/ 12 題答對</span><span id="percentage">0%</span></div>
-            <progress id="progress" max="12" value="0" aria-label="所有題目的答對進度"></progress>
-            <p class="muted" id="save-status">進度儲存在此瀏覽器</p>
+            <div class="side-title"><span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><h3 id="progress-title">本輪星星</h3></div>
+            <div class="progress-info"><strong id="solved-count">0</strong><span id="total-count">/ 12 顆星</span><span id="percentage">0%</span></div>
+            <progress id="progress" max="12" value="0" aria-label="本輪已點亮的星星"></progress>
+            <p class="muted" id="save-status">重新整理會保留本輪題目</p>
+          </section>
+          <section class="card side-card history-card" aria-labelledby="history-title">
+            <div class="side-title"><span class="side-icon history-icon" aria-hidden="true">★</span><h3 id="history-title">歷次通關</h3></div>
+            <p class="history-summary" id="round-history">0 輪全通關 · 0 關已完成</p>
+            <p class="muted" id="legacy-progress" hidden></p>
           </section>
           <section class="card side-card tip-card" aria-labelledby="tip-title">
             <div class="side-title"><span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg></span><h3 id="tip-title">解題三步驟</h3></div>

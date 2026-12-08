@@ -1,42 +1,27 @@
-import { stages, questions, parseRoot, matchesRoots, containsRoot } from './questions.mjs';
+import { stages, parseRoot, matchesRoots, containsRoot } from './questions.mjs';
+import { historyPrefix, loadRound, mergeHistory, newRound, readHistory, readLegacy, saveRound } from './round-progress.mjs';
 
 const $ = (id) => document.getElementById(id);
-const questionIds = new Set(questions.map(({ id }) => id));
-const stageQuestions = stages.map(({ level }) => questions
-  .filter((question) => question.level === level)
-  .sort((a, b) => Number(Boolean(a.boss)) - Number(Boolean(b.boss))));
-const route = stageQuestions.flat();
+const inputs = [$('root-one'), $('root-two')];
 const mapNodes = new Map();
 const mapStages = [];
-const storageKey = 'math-practice:factorization:v1';
-const inputs = [$('root-one'), $('root-two')];
-
-let storageAvailable = true;
-let solved = new Set(readLocal());
-let position = Math.max(0, route.findIndex(({ id }) => !solved.has(id)));
-let bossStep = 0;
+const history = new Map(readHistory().map((record) => [record.id, record]));
+const legacy = new Set(readLegacy());
+let round = loadRound();
+let route = round.questions;
+let stageQuestions = stages.map(({ level }) => route.filter((question) => question.level === level));
+let solved = new Set(round.solved);
+let position = round.position;
+let bossStep = round.bossStep;
+let storageAvailable = saveRound(round);
 let cloud = null;
 let cloudUnavailable = false;
 
-function readLocal() {
-  try {
-    const value = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    return Array.isArray(value) ? value.filter((id) => questionIds.has(id)) : [];
-  } catch {
-    storageAvailable = false;
-    return [];
-  }
-}
-
-function saveLocal() {
-  try {
-    const combined = new Set([...readLocal(), ...solved]);
-    localStorage.setItem(storageKey, JSON.stringify([...combined]));
-    solved = combined;
-    storageAvailable = true;
-  } catch {
-    storageAvailable = false;
-  }
+function persistRound() {
+  round.solved = [...solved];
+  round.position = position;
+  round.bossStep = bossStep;
+  storageAvailable = saveRound(round);
 }
 
 function buildMap() {
@@ -63,12 +48,22 @@ function buildMap() {
     const path = document.createElement('div');
     path.className = 'stage-path';
     for (const [step, question] of stageQuestions[index].entries()) {
+      const questionIndex = route.indexOf(question);
       const label = `${stage.name}第 ${step + 1} 題${question.boss ? '，頭目題' : ''}`;
       const node = document.createElement('button');
       node.type = 'button';
       node.className = question.boss ? 'map-node map-boss' : 'map-node';
-      node.addEventListener('click', () => showQuestion(route.indexOf(question), true));
-      mapNodes.set(question.id, { node, label, symbol: question.boss ? '◆' : String(step + 1) });
+      const star = document.createElement('span');
+      star.className = 'map-star';
+      star.setAttribute('aria-hidden', 'true');
+      star.textContent = '★';
+      const marker = document.createElement('span');
+      marker.className = 'map-marker';
+      marker.setAttribute('aria-hidden', 'true');
+      marker.textContent = question.boss ? '✦' : String(step + 1);
+      node.append(star, marker);
+      node.addEventListener('click', () => showQuestion(questionIndex, true));
+      mapNodes.set(question.id, { node, label });
       path.append(node);
     }
     card.append(header, skill, path);
@@ -78,9 +73,8 @@ function buildMap() {
 }
 
 function renderMap() {
-  for (const [id, { node, label, symbol }] of mapNodes) {
+  for (const [id, { node, label }] of mapNodes) {
     const complete = solved.has(id);
-    node.textContent = complete ? '✓' : symbol;
     node.classList.toggle('is-solved', complete);
     node.setAttribute('aria-label', complete ? `${label}，已答對` : label);
     node.title = node.getAttribute('aria-label');
@@ -92,20 +86,29 @@ function renderMap() {
     const completed = stageQuestions[index].filter(({ id }) => solved.has(id)).length;
     card.classList.toggle('is-current', stages[index].level === route[position].level);
     card.classList.toggle('is-cleared', total === completed);
-    count.textContent = total === completed ? '已通關' : `${completed}/${total}`;
+    count.textContent = total === completed ? '已通關' : `${completed} / ${total}`;
   }
 }
 
 function renderProgress() {
   renderMap();
   $('solved-count').textContent = solved.size;
-  $('total-count').textContent = `/ ${questions.length} 題答對`;
-  $('percentage').textContent = `${Math.round(100 * solved.size / questions.length)}%`;
-  $('progress').max = questions.length;
+  $('total-count').textContent = `/ ${route.length} 顆星`;
+  $('percentage').textContent = `${Math.round(100 * solved.size / route.length)}%`;
+  $('progress').max = route.length;
   $('progress').value = solved.size;
-  const localStatus = storageAvailable ? '進度儲存在此瀏覽器' : '進度僅保留在目前分頁';
+
+  const records = [...history.values()];
+  const legacyCleared = stageQuestions.filter((pool) => pool.every(({ id }) => legacy.has(id))).length;
+  const completed = records.filter(({ levels }) => levels.length === stages.length).length;
+  const ribbons = records.reduce((total, { levels }) => total + levels.length, legacyCleared);
+  $('round-history').textContent = `${completed + Number(legacyCleared === stages.length)} 輪全通關 · ${ribbons} 關已完成`;
+  $('legacy-progress').hidden = legacy.size === 0;
+  $('legacy-progress').textContent = `原版題庫已答對 ${legacy.size} 題`;
+
+  const localStatus = storageAvailable ? '重新整理會保留本輪題目' : '本輪僅保留在目前頁面';
   $('save-status').textContent = cloud?.status ||
-    (cloudUnavailable ? `雲端暫未連線，${localStatus}` : localStatus);
+    (cloudUnavailable ? '雲端暫未連線，本輪仍可練習' : localStatus);
 }
 
 function math(parent, expression) {
@@ -219,6 +222,7 @@ function renderBoss(question) {
         return;
       }
       bossStep += 1;
+      persistRound();
       renderBoss(question);
       setPanel('hint', false);
       setFeedback('這一步正確，繼續下一步。', 'success');
@@ -266,6 +270,7 @@ function showQuestion(index, fromMap = false) {
   if (index !== position) {
     position = index;
     bossStep = 0;
+    persistRound();
     renderQuestion();
     renderMap();
   }
@@ -303,16 +308,21 @@ $('answer-form').addEventListener('submit', (event) => {
   const stageIndex = stages.findIndex(({ level }) => question.level === level);
   const wasSolved = solved.has(question.id);
   solved.add(question.id);
-  saveLocal();
-  renderProgress();
-  cloud?.sync();
+  persistRound();
   const stageCleared = !wasSolved && stageQuestions[stageIndex].every(({ id }) => solved.has(id));
-  if (stageCleared && solved.size === questions.length) {
-    setFeedback(`三關全破！${stages[stageIndex].cleared}`, 'success');
+  if (stageCleared) {
+    const levels = [stages[stageIndex].level];
+    mergeHistory(history, [{ id: round.id, at: round.at, levels }]);
+    cloud?.sync();
+  }
+  renderProgress();
+  if (stageCleared && solved.size === route.length) {
+    setFeedback('十二顆星全亮了！三條彩帶都已點亮。', 'success');
   } else if (stageCleared) {
-    setFeedback(`${stages[stageIndex].name}通關！${stages[stageIndex].cleared}`, 'success');
+    const stage = stages[stageIndex];
+    setFeedback(`${stage.name}通關！四顆星都亮了。${stage.cleared}`, 'success');
   } else {
-    setFeedback(question.boss ? '頭目題答對了！這一格已點亮。' : '答對了！這一格已點亮。', 'success');
+    setFeedback(question.boss ? '頭目題答對了！又點亮一顆星。' : '答對了！點亮一顆星。', 'success');
   }
 });
 
@@ -337,9 +347,22 @@ window.addEventListener('hashchange', () => {
   renderView();
   window.scrollTo(0, 0);
 });
+$('new-round').addEventListener('click', () => {
+  round = newRound(route);
+  route = round.questions;
+  stageQuestions = stages.map(({ level }) => route.filter((question) => question.level === level));
+  solved = new Set();
+  position = 0;
+  bossStep = 0;
+  persistRound();
+  renderQuestion();
+  renderProgress();
+  $('question-title').focus({ preventScroll: true });
+});
+
 window.addEventListener('storage', (event) => {
-  if (event.key !== storageKey) return;
-  for (const id of readLocal()) solved.add(id);
+  if (!event.key?.startsWith(historyPrefix)) return;
+  mergeHistory(history, readHistory());
   renderProgress();
   cloud?.sync();
 });
@@ -353,13 +376,12 @@ async function connectCloud() {
   try {
     const { openCloudProgress } = await import('./firebase-progress.mjs');
     cloud = await openCloudProgress({
-      readSolved: () => [...solved],
-      mergeSolved: (ids) => {
+      readHistory: () => [...history.values()],
+      onHistory: (records) => mergeHistory(history, records),
+      onLegacy: (ids) => {
         for (const id of ids) {
-          if (questionIds.has(id)) solved.add(id);
+          if (/^(basic|intermediate|challenge)-0[1-4]$/.test(id)) legacy.add(id);
         }
-        saveLocal();
-        renderProgress();
       },
       onStatus: () => renderProgress(),
     });

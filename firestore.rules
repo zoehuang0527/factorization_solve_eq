@@ -19,6 +19,27 @@ service cloud.firestore {
 
       allow get: if isOwner();
       allow create, update: if isOwner() && validProgress();
+
+      match /roundResults/{roundId} {
+        function validRound() {
+          let data = request.resource.data;
+          return roundId.matches('^[a-f0-9-]{36}$')
+            && data.keys().hasOnly(['at', 'levels'])
+            && data.at is int
+            && data.at > 0
+            && data.levels is list
+            && data.levels.size() >= 1
+            && data.levels.size() <= 3
+            && data.levels.toSet().size() == data.levels.size()
+            && data.levels.hasOnly(['basic', 'intermediate', 'challenge']);
+        }
+
+        allow get, list: if isOwner();
+        allow create: if isOwner() && validRound();
+        allow update: if isOwner() && validRound()
+          && request.resource.data.at == resource.data.at
+          && request.resource.data.levels.hasAll(resource.data.levels);
+      }
     }
   }
 }
