@@ -1,4 +1,4 @@
-import { stages, parseRoot, matchesRoots, containsRoot } from './questions.mjs';
+import { stages, parseRoot, matchesRoots, containsRoot } from './questions.mjs?v=christmas';
 import { historyPrefix, loadRound, mergeHistory, newRound, readHistory, readLegacy, saveRound } from './round-progress.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -374,7 +374,7 @@ renderProgress();
 
 async function connectCloud() {
   try {
-    const { openCloudProgress } = await import('./firebase-progress.mjs');
+    const { openCloudProgress } = await import('./firebase-progress.mjs?v=christmas');
     cloud = await openCloudProgress({
       readHistory: () => [...history.values()],
       onHistory: (records) => mergeHistory(history, records),

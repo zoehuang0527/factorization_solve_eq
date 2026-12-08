@@ -1,4 +1,4 @@
-import { chooseQuestions, restoreQuestions, stages } from './questions.mjs';
+import { chooseQuestions, restoreQuestions, stages } from './questions.mjs?v=christmas';
 
 const roundKey = 'math-practice:factorization:round:v2';
 const recentKey = 'math-practice:factorization:recent:v2';
