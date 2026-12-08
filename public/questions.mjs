@@ -1,8 +1,8 @@
-export const levels = {
-  basic: '基礎',
-  intermediate: '進階',
-  challenge: '挑戰',
-};
+export const stages = [
+  { level: 'basic', name: '第一關', title: '找出因式', skill: '辨認公因式與平方差', cleared: '你已能用因式分解找出方程式的解。' },
+  { level: 'intermediate', name: '第二關', title: '讓右邊歸零', skill: '練習移項與化簡', cleared: '你已能先移項，再用零乘積性質求解。' },
+  { level: 'challenge', name: '第三關', title: '破解方程式', skill: '挑戰分數解與重根', cleared: '你已能用因式分解處理分數解和重根。' },
+];
 
 export const questions = [
   {
@@ -32,6 +32,10 @@ export const questions = [
     hint: '左邊兩項都有公因式 x。提出 x 後，記得也要考慮 x 等於 0。',
     factorization: 'x(x − 7) = 0',
     zeroFactors: 'x = 0 或 x − 7 = 0',
+    boss: {
+      standardOptions: ['x − 7 = 0', 'x² − 7x = 0', 'x² + 7x = 0'],
+      factorOptions: ['x(x − 7) = 0', '(x − 7)² = 0', 'x(x + 7) = 0'],
+    },
   },
   {
     id: 'intermediate-01', level: 'intermediate',
@@ -40,6 +44,10 @@ export const questions = [
     standard: 'x² + 3x − 18 = 0',
     factorization: '(x + 6)(x − 3) = 0',
     zeroFactors: 'x + 6 = 0 或 x − 3 = 0',
+    boss: {
+      standardOptions: ['x² − 3x − 18 = 0', 'x² + 3x + 18 = 0', 'x² + 3x − 18 = 0'],
+      factorOptions: ['(x − 6)(x + 3) = 0', '(x + 6)(x − 3) = 0', '(x − 6)(x − 3) = 0'],
+    },
   },
   {
     id: 'intermediate-02', level: 'intermediate',
@@ -92,6 +100,10 @@ export const questions = [
     standard: '6x² − 4x − 2 = 0',
     factorization: '(3x + 1)(2x − 2) = 0',
     zeroFactors: '3x + 1 = 0 或 2x − 2 = 0',
+    boss: {
+      standardOptions: ['6x² − 4x − 2 = 0', '6x² − 2x − 2 = 0', '6x² − 4x + 2 = 0'],
+      factorOptions: ['(3x − 1)(2x + 2) = 0', '(3x + 1)(2x + 2) = 0', '(3x + 1)(2x − 2) = 0'],
+    },
   },
 ];
 
@@ -108,10 +120,18 @@ export function parseRoot(input) {
   return [BigInt(integer + decimal), 10n ** BigInt(decimal.length)];
 }
 
+function equalRoots([numerator, denominator], [n, d]) {
+  return n * denominator === numerator * d;
+}
+
+export function containsRoot(given, expected) {
+  return given.some((root) => expected.some((candidate) => equalRoots(root, parseRoot(candidate))));
+}
+
 export function matchesRoots(given, expected) {
   const unmatched = expected.map(parseRoot);
-  for (const [numerator, denominator] of given) {
-    const index = unmatched.findIndex(([n, d]) => n * denominator === numerator * d);
+  for (const root of given) {
+    const index = unmatched.findIndex((candidate) => equalRoots(root, candidate));
     if (index === -1) return false;
     unmatched.splice(index, 1);
   }

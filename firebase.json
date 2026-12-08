@@ -3,7 +3,12 @@
     "public": "public",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
   },
+  "auth": {
+    "providers": { "anonymous": true }
+  },
   "firestore": {
+    "database": "(default)",
+    "location": "asia-east1",
     "rules": "firestore.rules"
   }
 }

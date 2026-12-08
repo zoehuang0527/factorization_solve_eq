@@ -1,16 +1,22 @@
-import { levels, questions, parseRoot, matchesRoots } from './questions.mjs';
+import { stages, questions, parseRoot, matchesRoots, containsRoot } from './questions.mjs';
 
 const $ = (id) => document.getElementById(id);
-const levelButtons = document.querySelectorAll('[data-level][aria-pressed]');
 const questionIds = new Set(questions.map(({ id }) => id));
+const stageQuestions = stages.map(({ level }) => questions
+  .filter((question) => question.level === level)
+  .sort((a, b) => Number(Boolean(a.boss)) - Number(Boolean(b.boss))));
+const route = stageQuestions.flat();
+const mapNodes = new Map();
+const mapStages = [];
 const storageKey = 'math-practice:factorization:v1';
 const inputs = [$('root-one'), $('root-two')];
 
 let storageAvailable = true;
 let solved = new Set(readLocal());
-let pool = questions;
-let position = Math.max(0, questions.findIndex(({ id }) => !solved.has(id)));
+let position = Math.max(0, route.findIndex(({ id }) => !solved.has(id)));
+let bossStep = 0;
 let cloud = null;
+let cloudUnavailable = false;
 
 function readLocal() {
   try {
@@ -33,14 +39,73 @@ function saveLocal() {
   }
 }
 
+function buildMap() {
+  for (const [index, stage] of stages.entries()) {
+    const card = document.createElement('section');
+    card.className = 'stage';
+    card.dataset.level = stage.level;
+
+    const header = document.createElement('div');
+    header.className = 'stage-heading';
+    const number = document.createElement('span');
+    number.className = 'stage-number';
+    number.textContent = stage.name;
+    const title = document.createElement('h3');
+    title.textContent = stage.title;
+    const count = document.createElement('span');
+    count.className = 'stage-count';
+    header.append(number, title, count);
+
+    const skill = document.createElement('p');
+    skill.className = 'stage-skill';
+    skill.textContent = stage.skill;
+
+    const path = document.createElement('div');
+    path.className = 'stage-path';
+    for (const [step, question] of stageQuestions[index].entries()) {
+      const label = `${stage.name}第 ${step + 1} 題${question.boss ? '，頭目題' : ''}`;
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = question.boss ? 'map-node map-boss' : 'map-node';
+      node.addEventListener('click', () => showQuestion(route.indexOf(question), true));
+      mapNodes.set(question.id, { node, label, symbol: question.boss ? '◆' : String(step + 1) });
+      path.append(node);
+    }
+    card.append(header, skill, path);
+    $('stage-map').append(card);
+    mapStages.push({ card, count });
+  }
+}
+
+function renderMap() {
+  for (const [id, { node, label, symbol }] of mapNodes) {
+    const complete = solved.has(id);
+    node.textContent = complete ? '✓' : symbol;
+    node.classList.toggle('is-solved', complete);
+    node.setAttribute('aria-label', complete ? `${label}，已答對` : label);
+    node.title = node.getAttribute('aria-label');
+    if (id === route[position].id) node.setAttribute('aria-current', 'step');
+    else node.removeAttribute('aria-current');
+  }
+  for (const [index, { card, count }] of mapStages.entries()) {
+    const total = stageQuestions[index].length;
+    const completed = stageQuestions[index].filter(({ id }) => solved.has(id)).length;
+    card.classList.toggle('is-current', stages[index].level === route[position].level);
+    card.classList.toggle('is-cleared', total === completed);
+    count.textContent = total === completed ? '已通關' : `${completed}/${total}`;
+  }
+}
+
 function renderProgress() {
+  renderMap();
   $('solved-count').textContent = solved.size;
   $('total-count').textContent = `/ ${questions.length} 題答對`;
   $('percentage').textContent = `${Math.round(100 * solved.size / questions.length)}%`;
   $('progress').max = questions.length;
   $('progress').value = solved.size;
+  const localStatus = storageAvailable ? '進度儲存在此瀏覽器' : '進度僅保留在目前分頁';
   $('save-status').textContent = cloud?.status ||
-    (storageAvailable ? '進度儲存在此瀏覽器' : '進度僅保留在目前分頁');
+    (cloudUnavailable ? `雲端暫未連線，${localStatus}` : localStatus);
 }
 
 function math(parent, expression) {
@@ -87,16 +152,96 @@ function setFeedback(message = '', kind = '') {
   $('feedback').textContent = message;
 }
 
+function renderBoss(question) {
+  const active = Boolean(question.boss);
+  const choosing = active && bossStep < 2;
+  $('boss-badge').hidden = !active;
+  $('boss-steps').hidden = !active;
+  $('boss-choice').hidden = !choosing;
+  $('root-fields').hidden = choosing;
+  $('root-fields').disabled = choosing;
+  $('check-answer').hidden = choosing;
+  if (!active) {
+    $('hint').textContent = question.hint;
+    return;
+  }
+
+  const prompts = ['整理方程式', '因式分解', '求出所有的解'];
+  const standard = question.standard ?? question.equation;
+  const completed = [standard, question.factorization];
+  $('boss-steps').replaceChildren();
+  for (const [index, title] of prompts.entries()) {
+    const step = document.createElement('li');
+    const number = document.createElement('span');
+    number.className = 'boss-step-number';
+    number.textContent = index < bossStep ? '✓' : String(index + 1);
+    number.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = title;
+    step.append(number, label);
+    if (index < bossStep) {
+      step.className = 'is-solved';
+      const formula = document.createElement('span');
+      formula.className = 'math boss-result';
+      math(formula, completed[index]);
+      step.append(formula);
+    } else if (index === bossStep) {
+      step.setAttribute('aria-current', 'step');
+    }
+    $('boss-steps').append(step);
+  }
+
+  const hints = [
+    question.standard ? '先展開括號（如果有），再把右邊的項移到左邊。移項時記得變號。'
+      : '原式右邊已等於 0，可以保留原式，直接進到因式分解。',
+    question.hint,
+    `讓各因式分別等於 0：${question.zeroFactors}。`,
+  ];
+  $('hint').textContent = hints[bossStep];
+  if (!choosing) return;
+
+  const options = bossStep === 0 ? question.boss.standardOptions : question.boss.factorOptions;
+  $('boss-prompt').textContent = bossStep === 0
+    ? '哪一個式子與原式等價，而且右邊等於 0？'
+    : '哪一個乘積展開後會得到整理過的左式？';
+  $('boss-options').replaceChildren();
+  for (const option of options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'boss-option math';
+    math(button, option);
+    button.addEventListener('click', () => {
+      const expected = bossStep === 0 ? standard : question.factorization;
+      if (option !== expected) {
+        setFeedback(bossStep === 0
+          ? '再核對一次各項的正負號，以及移項後是否保留了原本所有的解。'
+          : '試著把括號乘開，比對二次項、一次項和常數項。', 'error');
+        return;
+      }
+      bossStep += 1;
+      renderBoss(question);
+      setPanel('hint', false);
+      setFeedback('這一步正確，繼續下一步。', 'success');
+      if (bossStep < 2) $('boss-options').firstElementChild.focus();
+      else inputs[0].focus();
+    });
+    $('boss-options').append(button);
+  }
+}
+
 function renderQuestion() {
-  const question = pool[position];
+  const question = route[position];
+  const stageIndex = stages.findIndex(({ level }) => question.level === level);
+  const stage = stages[stageIndex];
+  const pool = stageQuestions[stageIndex];
   const single = question.roots.length === 1;
-  $('difficulty').textContent = levels[question.level];
+  $('difficulty').textContent = `${stage.name}・${stage.title}`;
   $('difficulty').dataset.level = question.level;
-  $('question-number').textContent = `第 ${position + 1} / ${pool.length} 題`;
-  $('equation').replaceChildren();
+  $('question-number').textContent = `第 ${pool.indexOf(question) + 1} / ${pool.length} 題`;
+  $('question-title').textContent = question.boss ? '一步一步解開方程式' : '用因式分解法解下列方程式';
   const equation = document.createElement('span');
   math(equation, question.equation);
-  $('equation').append(equation);
+  $('equation').replaceChildren(equation);
   $('answer-form').reset();
   inputs.forEach((input) => input.removeAttribute('aria-invalid'));
   inputs[0].previousElementSibling.textContent = single ? '𝑥 =' : '𝑥₁ =';
@@ -107,32 +252,28 @@ function renderQuestion() {
   $('answer-help').textContent = single
     ? '本題有一個重根，可輸入整數、小數或分數。'
     : '兩個解的順序不限，可輸入整數、小數或分數（如 1/2）。';
-  $('hint').textContent = question.hint;
+  renderBoss(question);
   renderSolution(question);
   setPanel('hint', false);
   setPanel('solution', false);
   setFeedback();
   $('previous').disabled = position === 0;
-  $('next').disabled = position === pool.length - 1;
+  $('next').disabled = position === route.length - 1;
+  $('next').firstChild.textContent = question.boss && position < route.length - 1 ? '下一關' : '下一題';
 }
 
-for (const button of levelButtons) {
-  button.addEventListener('click', () => {
-    if (button.getAttribute('aria-pressed') === 'true') return;
-    const { level } = button.dataset;
-    pool = level === 'all' ? questions : questions.filter((question) => question.level === level);
-    position = Math.max(0, pool.findIndex(({ id }) => !solved.has(id)));
-    for (const tab of levelButtons) tab.setAttribute('aria-pressed', String(tab === button));
+function showQuestion(index, fromMap = false) {
+  if (index !== position) {
+    position = index;
+    bossStep = 0;
     renderQuestion();
-  });
+    renderMap();
+  }
+  $('question-title').focus({ preventScroll: !fromMap });
 }
 
 for (const [id, offset] of [['previous', -1], ['next', 1]]) {
-  $(id).addEventListener('click', () => {
-    position += offset;
-    renderQuestion();
-    $('question-title').focus({ preventScroll: true });
-  });
+  $(id).addEventListener('click', () => showQuestion(position + offset));
 }
 
 for (const id of ['hint', 'solution']) {
@@ -141,7 +282,8 @@ for (const id of ['hint', 'solution']) {
 
 $('answer-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  const question = pool[position];
+  const question = route[position];
+  if (question.boss && bossStep < 2) return;
   const activeInputs = inputs.slice(0, question.roots.length);
   const answers = activeInputs.map((input) => parseRoot(input.value));
   activeInputs.forEach((input, index) => input.setAttribute('aria-invalid', String(!answers[index])));
@@ -152,17 +294,26 @@ $('answer-form').addEventListener('submit', (event) => {
     return;
   }
   if (!matchesRoots(answers, question.roots)) {
-    setFeedback('答案還不正確。試著把每個解代回原式，或打開提示再試一次。', 'error');
+    const partial = question.roots.length > 1 && containsRoot(answers, question.roots);
+    setFeedback(partial
+      ? '你已找到其中一個解，再看看另一個因式。'
+      : '試著把答案代回原式，或打開提示再試一次。', 'error');
     return;
   }
+  const stageIndex = stages.findIndex(({ level }) => question.level === level);
+  const wasSolved = solved.has(question.id);
   solved.add(question.id);
   saveLocal();
   renderProgress();
   cloud?.sync();
-  setFeedback(
-    solved.size === questions.length ? '答對了！你已完成全部題目。' : '答對了！你找出了這個方程式的所有解。',
-    'success',
-  );
+  const stageCleared = !wasSolved && stageQuestions[stageIndex].every(({ id }) => solved.has(id));
+  if (stageCleared && solved.size === questions.length) {
+    setFeedback(`三關全破！${stages[stageIndex].cleared}`, 'success');
+  } else if (stageCleared) {
+    setFeedback(`${stages[stageIndex].name}通關！${stages[stageIndex].cleared}`, 'success');
+  } else {
+    setFeedback(question.boss ? '頭目題答對了！這一格已點亮。' : '答對了！這一格已點亮。', 'success');
+  }
 });
 
 for (const input of inputs) {
@@ -193,6 +344,7 @@ window.addEventListener('storage', (event) => {
   cloud?.sync();
 });
 
+buildMap();
 renderView();
 renderQuestion();
 renderProgress();
@@ -213,10 +365,10 @@ async function connectCloud() {
     });
     renderProgress();
     cloud.sync();
-  } catch {
-    $('save-status').textContent = storageAvailable
-      ? '雲端暫未連線，進度儲存在此瀏覽器'
-      : '雲端暫未連線，進度僅保留在目前分頁';
+  } catch (error) {
+    console.warn('Firebase 進度同步初始化失敗', error.code ?? error.name);
+    cloudUnavailable = true;
+    renderProgress();
   }
 }
 
