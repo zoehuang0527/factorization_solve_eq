@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="國中二年級數學練習。用因式分解求一元二次方程式的解。">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>因式分解解方程式｜數學練習室</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5A10 10 0 0 0 3 5v13a10 10 0 0 1 9 1.5A10 10 0 0 1 21 18V5a10 10 0 0 0-9 1.5Zm0 0v13"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 4.5-1 11-11a2.5 2.5 0 0 0-3.5-3.5l-11 11L4 20Zm10-13 3 3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16M6 15v-3m6 3V8m6 7V4"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m-5-6c0-2-3-2.8-3-6a6 6 0 1 1 12 0c0 3.2-3 4-3 6Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#practice" class="brand"><span class="brand-mark" aria-hidden="true">√</span>數學練習室</a>
+      <nav class="primary-nav" aria-label="主要導覽">
+        <a href="#practice" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>題目練習</a>
+        <a href="#lesson"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>觀念複習</a>
+      </nav>
+      <span class="grade">國中二年級</span>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="lesson-title">
+      <div class="hero-copy">
+        <div class="unit"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>國二數學／代數</div>
+        <h1 id="lesson-title">因式分解解<br class="mobile-break">一元二次方程式</h1>
+        <p>從拆解因式到找出方程式的解，跟著題目一步一步練習。</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="art-square"></span>
+        <span class="art-star">✦</span>
+        <span class="art-plus">+</span>
+        <span class="formula-card formula-one"><i>x</i>² − 5<i>x</i> + 6 = 0</span>
+        <span class="formula-card formula-two">(<i>x</i> − 2)(<i>x</i> − 3) = 0</span>
+      </div>
+    </section>
+
+    <section class="workspace" id="practice" aria-labelledby="practice-title">
+      <div class="section-heading">
+        <div class="section-title">
+          <span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg></span>
+          <div><h2 id="practice-title">開始練習</h2><p>選擇難度，試著找出每一題的解。</p></div>
+        </div>
+        <div class="filters" role="group" aria-label="題目難度">
+          <button type="button" data-level="all" aria-pressed="true">全部</button>
+          <button type="button" data-level="basic" aria-pressed="false">基礎</button>
+          <button type="button" data-level="intermediate" aria-pressed="false">進階</button>
+          <button type="button" data-level="challenge" aria-pressed="false">挑戰</button>
+        </div>
+      </div>
+
+      <div class="practice-grid">
+        <article class="card question-card" aria-labelledby="question-title">
+          <div class="question-meta">
+            <span id="difficulty" class="badge" data-level="basic">基礎</span>
+            <span id="question-number" class="question-number">第 1 / 12 題</span>
+          </div>
+          <h3 id="question-title" tabindex="-1">用因式分解法解下列方程式</h3>
+          <div class="equation math" id="equation"><i>x</i>² − 5<i>x</i> + 6 = 0</div>
+          <form id="answer-form" novalidate>
+            <fieldset>
+              <legend>輸入你的答案</legend>
+              <div class="answer-fields">
+                <label class="answer-box"><span class="math"><i>x</i>₁ =</span><input id="root-one" type="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="第一個解" aria-label="第一個解" aria-describedby="answer-help"></label>
+                <label class="answer-box" id="second-field"><span class="math"><i>x</i>₂ =</span><input id="root-two" type="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="第二個解" aria-label="第二個解" aria-describedby="answer-help"></label>
+              </div>
+              <p id="answer-help" class="muted">兩個解的順序不限，可輸入整數、小數或分數（如 1/2）。</p>
+            </fieldset>
+            <div class="action-row">
+              <button type="button" class="button subtle" id="hint-toggle" aria-controls="hint" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>顯示提示</button>
+              <button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>檢查答案</button>
+            </div>
+          </form>
+          <div id="feedback" class="feedback" role="status"></div>
+          <div id="hint" class="note" hidden></div>
+          <div id="solution" class="note" hidden></div>
+          <div class="question-footer">
+            <button type="button" class="button plain" id="previous"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>上一題</button>
+            <button type="button" class="button plain solution-toggle" id="solution-toggle" aria-controls="solution" aria-expanded="false">查看詳解</button>
+            <button type="button" class="button plain" id="next">下一題<svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </div>
+        </article>
+
+        <aside class="side-column" aria-label="進度與解題筆記">
+          <section class="card side-card" aria-labelledby="progress-title">
+            <div class="side-title"><span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><h3 id="progress-title">練習進度</h3></div>
+            <div class="progress-info"><strong id="solved-count">0</strong><span id="total-count">/ 12 題答對</span><span id="percentage">0%</span></div>
+            <progress id="progress" max="12" value="0" aria-label="所有題目的答對進度"></progress>
+            <p class="muted" id="save-status">進度儲存在此瀏覽器</p>
+          </section>
+          <section class="card side-card tip-card" aria-labelledby="tip-title">
+            <div class="side-title"><span class="side-icon"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg></span><h3 id="tip-title">解題三步驟</h3></div>
+            <ol class="steps">
+              <li><span aria-hidden="true">1</span><div><strong>整理方程式</strong><p>移項，讓等號右邊等於 0。</p></div></li>
+              <li><span aria-hidden="true">2</span><div><strong>因式分解</strong><p>將左邊寫成兩個一次因式的乘積。</p></div></li>
+              <li><span aria-hidden="true">3</span><div><strong>讓各因式等於 0</strong><p>分別求解，找出所有的 <i>x</i>。</p></div></li>
+            </ol>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="workspace" id="lesson" aria-labelledby="concept-title" hidden>
+      <div class="section-heading">
+        <div class="section-title">
+          <span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
+          <div><h2 id="concept-title">觀念複習</h2><p>先把右邊整理成 0，再用零乘積性質求解。</p></div>
+        </div>
+        <a class="button primary" href="#practice">回到練習</a>
+      </div>
+      <div class="lesson-grid">
+        <article class="card lesson-card lesson-intro">
+          <h3>零乘積性質</h3>
+          <p>如果 <span class="math"><i>A</i> × <i>B</i> = 0</span>，那麼 <span class="math"><i>A</i> = 0</span> 或 <span class="math"><i>B</i> = 0</span>。因此，先把方程式寫成「兩個因式相乘等於 0」，就能逐一求解。</p>
+        </article>
+        <article class="card lesson-card">
+          <h3>提出公因式</h3><p>先把每一項共有的因式提到括號外。別漏掉公因式等於 0 時的解。</p>
+          <p class="math lesson-equation">3<i>x</i>² − 12<i>x</i> = 0<br>3<i>x</i>(<i>x</i> − 4) = 0</p><p>所以 <span class="math"><i>x</i> = 0</span> 或 <span class="math"><i>x</i> = 4</span>。</p>
+        </article>
+        <article class="card lesson-card">
+          <h3>平方差與完全平方</h3><p>平方差可拆成「一加一減」。若兩個因式相同，方程式有一個重根。</p>
+          <p class="math lesson-equation"><i>x</i>² − 9 = (<i>x</i> + 3)(<i>x</i> − 3)<br><i>x</i>² + 6<i>x</i> + 9 = (<i>x</i> + 3)²</p><p>令左式等於 0，前者的解為 ±3，後者的解為 −3。</p>
+        </article>
+        <article class="card lesson-card">
+          <h3>十字交乘法</h3><p>檢查首項與常數項的乘積，再確認交叉相乘的兩項相加等於中間項。</p>
+          <p class="math lesson-equation">2<i>x</i>² + 7<i>x</i> + 3 = 0<br>(2<i>x</i> + 1)(<i>x</i> + 3) = 0</p><p>因為 6<i>x</i> + <i>x</i> = 7<i>x</i>，可得 <span class="math"><i>x</i> = −1/2</span> 或 <span class="math"><i>x</i> = −3</span>。</p>
+        </article>
+      </div>
+    </section>
+    <footer class="site-footer"><span>數學練習室</span><span>國中二年級數學 · 一元二次方程式</span></footer>
+  </main>
+</body>
+</html>
